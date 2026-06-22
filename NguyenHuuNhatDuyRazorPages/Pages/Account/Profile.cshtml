@@ -1,0 +1,39 @@
+@page
+@model NguyenHuuNhatDuyRazorPages.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<h2>My Profile</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<div class="card" style="max-width: 500px;">
+    <div class="card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label">Name <span class="text-danger">*</span></label>
+                <input asp-for="Input.AccountName" class="form-control" maxlength="100" required />
+                <span asp-validation-for="Input.AccountName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email <span class="text-danger">*</span></label>
+                <input asp-for="Input.AccountEmail" type="email" class="form-control" maxlength="70" required />
+                <span asp-validation-for="Input.AccountEmail" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">New Password <small class="text-muted">(leave blank to keep current)</small></label>
+                <input asp-for="Input.NewPassword" type="password" class="form-control" maxlength="70" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+    </div>
+</div>

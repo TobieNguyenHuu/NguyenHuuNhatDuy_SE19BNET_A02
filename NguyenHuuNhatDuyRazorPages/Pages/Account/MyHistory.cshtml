@@ -1,0 +1,46 @@
+@page
+@model NguyenHuuNhatDuyRazorPages.Pages.Account.MyHistoryModel
+@{
+    ViewData["Title"] = "My Articles";
+}
+
+<h2>My Articles History</h2>
+
+@if (!Model.Articles.Any())
+{
+    <div class="alert alert-info">You have not created any articles yet.</div>
+}
+else
+{
+    <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Tags</th>
+                <th>Created</th>
+                <th>Modified</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var article in Model.Articles)
+            {
+                <tr>
+                    <td>@article.NewsArticleId</td>
+                    <td>@article.NewsTitle</td>
+                    <td>@article.Category?.CategoryName</td>
+                    <td>
+                        <span class="badge @(article.NewsStatus == true ? "bg-success" : "bg-secondary")">
+                            @(article.NewsStatus == true ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td>@string.Join(", ", article.Tags.Select(t => t.TagName))</td>
+                    <td>@article.CreatedDate?.ToString("dd/MM/yyyy")</td>
+                    <td>@article.ModifiedDate?.ToString("dd/MM/yyyy")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,337 @@
+@page
+@model NguyenHuuNhatDuyRazorPages.Pages.News.IndexModel
+@{
+    ViewData["Title"] = "News Articles";
+    var role = ViewContext.HttpContext.Session.GetString("Role");
+    var isStaff = role == "Staff";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>News Articles</h2>
+    @if (isStaff)
+    {
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createModal">+ New Article</button>
+    }
+</div>
+
+@* Search bar (Staff only) *@
+@if (isStaff)
+{
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Search title or headline..." />
+        </div>
+        <div class="col-md-4">
+            <select name="categoryId" class="form-select">
+                <option value="">-- All Categories --</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.CategoryId" selected="@(Model.CategoryId == cat.CategoryId)">@cat.CategoryName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary me-1">Search</button>
+            <a asp-page="/News/Index" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+
+<div id="newsTableContainer">
+    <table class="table table-bordered table-hover" id="newsTable">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Tags</th>
+                @if (isStaff) { <th>Actions</th> }
+            </tr>
+        </thead>
+        <tbody id="newsBody">
+            @foreach (var article in Model.Articles)
+            {
+                <tr id="row-@article.NewsArticleId">
+                    <td>@article.NewsArticleId</td>
+                    <td>@article.NewsTitle</td>
+                    <td>@article.Category?.CategoryName</td>
+                    <td>
+                        <span class="badge @(article.NewsStatus == true ? "bg-success" : "bg-secondary")">
+                            @(article.NewsStatus == true ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td>@article.CreatedDate?.ToString("dd/MM/yyyy")</td>
+                    <td>@string.Join(", ", article.Tags.Select(t => t.TagName))</td>
+                    @if (isStaff)
+                    {
+                        <td>
+                            <button class="btn btn-sm btn-warning btn-edit"
+                                    data-id="@article.NewsArticleId"
+                                    data-title="@article.NewsTitle"
+                                    data-headline="@article.Headline"
+                                    data-content="@article.NewsContent"
+                                    data-source="@article.NewsSource"
+                                    data-category="@article.CategoryId"
+                                    data-status="@(article.NewsStatus == true ? "true" : "false")"
+                                    data-tags="@string.Join(",", article.Tags.Select(t => t.TagId))"
+                                    data-bs-toggle="modal" data-bs-target="#editModal">Edit</button>
+                            <button class="btn btn-sm btn-danger btn-delete"
+                                    data-id="@article.NewsArticleId"
+                                    data-title="@article.NewsTitle"
+                                    data-bs-toggle="modal" data-bs-target="#deleteModal">Delete</button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (isStaff)
+{
+    <!-- Create Modal -->
+    <div class="modal fade" id="createModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form method="post" asp-page-handler="Create">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title">Create News Article</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        @Html.AntiForgeryToken()
+                        <div id="createErrors" class="alert alert-danger d-none"></div>
+                        <div class="mb-2">
+                            <label class="form-label">Article ID <span class="text-danger">*</span></label>
+                            <input name="ArticleId" class="form-control" maxlength="20" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Title <span class="text-danger">*</span></label>
+                            <input name="NewsTitle" class="form-control" maxlength="400" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Headline <span class="text-danger">*</span></label>
+                            <input name="Headline" class="form-control" maxlength="150" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Content</label>
+                            <textarea name="NewsContent" class="form-control" rows="4" maxlength="4000"></textarea>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Source</label>
+                            <input name="NewsSource" class="form-control" maxlength="400" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Category <span class="text-danger">*</span></label>
+                            <select name="CategoryId" class="form-select" required>
+                                <option value="">-- Select --</option>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <option value="@cat.CategoryId">@cat.CategoryName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Status</label>
+                            <select name="NewsStatus" class="form-select">
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Tags</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var tag in Model.Tags)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="TagIds" value="@tag.TagId" id="ctag@tag.TagId" />
+                                        <label class="form-check-label" for="ctag@tag.TagId">@tag.TagName</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Create</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form method="post" asp-page-handler="Edit">
+                    <div class="modal-header bg-warning">
+                        <h5 class="modal-title">Edit News Article</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ArticleId" id="editArticleId" />
+                        <div class="mb-2">
+                            <label class="form-label">Title <span class="text-danger">*</span></label>
+                            <input name="NewsTitle" id="editTitle" class="form-control" maxlength="400" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Headline <span class="text-danger">*</span></label>
+                            <input name="Headline" id="editHeadline" class="form-control" maxlength="150" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Content</label>
+                            <textarea name="NewsContent" id="editContent" class="form-control" rows="4" maxlength="4000"></textarea>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Source</label>
+                            <input name="NewsSource" id="editSource" class="form-control" maxlength="400" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Category <span class="text-danger">*</span></label>
+                            <select name="CategoryId" id="editCategory" class="form-select" required>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <option value="@cat.CategoryId">@cat.CategoryName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Status</label>
+                            <select name="NewsStatus" id="editStatus" class="form-select">
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Tags</label>
+                            <div class="d-flex flex-wrap gap-2" id="editTagsContainer">
+                                @foreach (var tag in Model.Tags)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input edit-tag-cb" type="checkbox" name="TagIds" value="@tag.TagId" id="etag@tag.TagId" />
+                                        <label class="form-check-label" for="etag@tag.TagId">@tag.TagName</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" asp-page-handler="Delete">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">Confirm Delete</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ArticleId" id="deleteArticleId" />
+                        <p>Are you sure you want to delete article: <strong id="deleteArticleTitle"></strong>?</p>
+                        <p class="text-danger">This action cannot be undone.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"></script>
+    <script>
+        // SignalR real-time update for news list
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/newsHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("NewsCreated", function (article) {
+            const tbody = document.getElementById("newsBody");
+            const row = buildRow(article);
+            tbody.insertAdjacentHTML("afterbegin", row);
+        });
+
+        connection.on("NewsUpdated", function (article) {
+            const row = document.getElementById("row-" + article.newsArticleId);
+            if (row) {
+                row.outerHTML = buildRow(article);
+            }
+        });
+
+        connection.on("NewsDeleted", function (articleId) {
+            const row = document.getElementById("row-" + articleId);
+            if (row) row.remove();
+        });
+
+        function buildRow(a) {
+            const statusBadge = a.newsStatus
+                ? '<span class="badge bg-success">Active</span>'
+                : '<span class="badge bg-secondary">Inactive</span>';
+            const tags = a.tagNames ? a.tagNames.join(", ") : "";
+            return `<tr id="row-${a.newsArticleId}">
+                <td>${a.newsArticleId}</td>
+                <td>${a.newsTitle ?? ''}</td>
+                <td>${a.categoryName ?? ''}</td>
+                <td>${statusBadge}</td>
+                <td>${a.createdDate ?? ''}</td>
+                <td>${tags}</td>
+            </tr>`;
+        }
+
+        connection.start().then(() => {
+            connection.invoke("JoinNewsPage");
+        }).catch(err => console.error("SignalR connection error:", err));
+
+        // Edit modal population
+        document.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('editArticleId').value = this.dataset.id;
+                document.getElementById('editTitle').value = this.dataset.title;
+                document.getElementById('editHeadline').value = this.dataset.headline;
+                document.getElementById('editContent').value = this.dataset.content;
+                document.getElementById('editSource').value = this.dataset.source;
+                document.getElementById('editCategory').value = this.dataset.category;
+                document.getElementById('editStatus').value = this.dataset.status;
+
+                const selectedTags = this.dataset.tags ? this.dataset.tags.split(',') : [];
+                document.querySelectorAll('.edit-tag-cb').forEach(cb => {
+                    cb.checked = selectedTags.includes(cb.value);
+                });
+            });
+        });
+
+        // Delete modal population
+        document.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('deleteArticleId').value = this.dataset.id;
+                document.getElementById('deleteArticleTitle').textContent = this.dataset.title;
+            });
+        });
+    </script>
+}

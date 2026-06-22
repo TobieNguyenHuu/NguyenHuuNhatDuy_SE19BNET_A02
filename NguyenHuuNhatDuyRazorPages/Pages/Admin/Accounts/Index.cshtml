@@ -1,0 +1,186 @@
+@page
+@model NguyenHuuNhatDuyRazorPages.Pages.Admin.Accounts.IndexModel
+@{
+    ViewData["Title"] = "Account Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>System Account Management</h2>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createModal">+ New Account</button>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<table class="table table-bordered table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var acc in Model.Accounts)
+        {
+            <tr>
+                <td>@acc.AccountId</td>
+                <td>@acc.AccountName</td>
+                <td>@acc.AccountEmail</td>
+                <td>
+                    <span class="badge @(acc.AccountRole == 1 ? "bg-primary" : "bg-info")">
+                        @(acc.AccountRole == 1 ? "Staff" : "Lecturer")
+                    </span>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-warning btn-edit"
+                            data-id="@acc.AccountId"
+                            data-name="@acc.AccountName"
+                            data-email="@acc.AccountEmail"
+                            data-role="@acc.AccountRole"
+                            data-bs-toggle="modal" data-bs-target="#editModal">Edit</button>
+                    <button class="btn btn-sm btn-danger btn-delete"
+                            data-id="@acc.AccountId"
+                            data-name="@acc.AccountName"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Create Account</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label">Account ID <span class="text-danger">*</span></label>
+                        <input name="AccountId" type="number" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input name="AccountName" class="form-control" maxlength="100" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input name="AccountEmail" type="email" class="form-control" maxlength="70" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select name="AccountRole" class="form-select" required>
+                            <option value="1">Staff</option>
+                            <option value="2">Lecturer</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Password <span class="text-danger">*</span></label>
+                        <input name="AccountPassword" type="password" class="form-control" maxlength="70" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">Edit Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="AccountId" id="editAccId" />
+                    <div class="mb-2">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input name="AccountName" id="editAccName" class="form-control" maxlength="100" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input name="AccountEmail" id="editAccEmail" type="email" class="form-control" maxlength="70" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Role</label>
+                        <select name="AccountRole" id="editAccRole" class="form-select">
+                            <option value="1">Staff</option>
+                            <option value="2">Lecturer</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">New Password <small class="text-muted">(leave blank to keep current)</small></label>
+                        <input name="AccountPassword" id="editAccPwd" type="password" class="form-control" maxlength="70" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirm Delete</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="AccountId" id="deleteAccId" />
+                    <p>Delete account: <strong id="deleteAccName"></strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('editAccId').value = this.dataset.id;
+                document.getElementById('editAccName').value = this.dataset.name;
+                document.getElementById('editAccEmail').value = this.dataset.email;
+                document.getElementById('editAccRole').value = this.dataset.role;
+                document.getElementById('editAccPwd').value = '';
+            });
+        });
+        document.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('deleteAccId').value = this.dataset.id;
+                document.getElementById('deleteAccName').textContent = this.dataset.name;
+            });
+        });
+    </script>
+}
